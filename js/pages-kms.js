@@ -303,7 +303,8 @@
       registerImun(h, (i) => list.find((x) => x.id === i), async () => { await load(); draw(); });
       h.after = draw;
       return html`
-        <div class="page-head"><div><h1>Jadwal Imunisasi</h1><p>${staf ? 'Pantau jadwal dan catat imunisasi yang telah diberikan.' : 'Jadwal imunisasi anak Anda.'}</p></div></div>
+        <div class="page-head"><div><h1>Jadwal Imunisasi</h1><p>${staf ? 'Pantau jadwal dan catat imunisasi yang telah diberikan.' : 'Jadwal imunisasi anak Anda.'}</p></div>
+          <a class="btn btn-outline-primary" href="#/jenis-imunisasi"><i class="bi bi-journal-medical me-1"></i>Jenis imunisasi</a></div>
         <div class="card"><div class="card-body">
           <div class="row g-2 mb-3">
             <div class="col-md-3"><select class="form-select" data-input="fStatus"><option value="perlu">Belum diberikan</option><option value="terlewat">Terlewat jadwal</option><option value="terjadwal">Terjadwal (akan datang)</option><option value="diberikan">Sudah diberikan</option><option value="dibatalkan">Dibatalkan</option><option value="semua">Semua</option></select></div>

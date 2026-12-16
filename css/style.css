@@ -87,6 +87,13 @@ h1, h2, h3, h4, h5 { letter-spacing: -.01em; font-weight: 700; color: var(--pb-d
 
 /* ===== Halaman publik ===== */
 .pub-nav { background: rgba(255,244,248,.92); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--pb-line); }
+.pub-link { color: var(--pb-deep); font-weight: 700; text-decoration: none; padding: .4rem .75rem; border-radius: .65rem; white-space: nowrap; }
+.pub-link:hover, .pub-link.active { background: #ffe0ec; color: var(--pb-primary); }
+.imun-card { position: relative; background: #fff; border: 1px solid var(--pb-line); border-radius: 1.1rem; padding: 1.15rem 1.15rem 1rem; overflow: hidden; }
+.imun-card h2 { font-size: 1.05rem; margin: 0 0 .45rem; }
+.imun-card p { margin: .85rem 0 0; color: #5c3a48; position: relative; z-index: 1; }
+.imun-no { width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--pb-primary); color: #fff; display: grid; place-items: center; font-weight: 800; flex: none; }
+.imun-ico { position: absolute; right: .7rem; bottom: .2rem; font-size: 4.2rem; color: #c2256a; opacity: .08; }
 .pub-nav .brand { color: var(--pb-deep); padding: .6rem 0; }
 .pub-nav .brand:hover { color: var(--pb-deep); }
 .pub-nav .brand .logo { background: var(--pb-primary); }

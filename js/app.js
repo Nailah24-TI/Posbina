@@ -14,9 +14,9 @@
   const PERAN = { kader: 'Kader / Admin', nakes: 'Tenaga Kesehatan', ortu: 'Orang Tua / Wali' };
   W.PERAN = PERAN;
   const NAV = {
-    kader: [['dashboard', 'Dashboard', 'bi-grid-1x2-fill'], ['data', 'Data Ibu & Balita', 'bi-people-fill'], ['pemeriksaan', 'Pemeriksaan', 'bi-clipboard2-pulse-fill'], ['kms', 'KMS Digital', 'bi-graph-up-arrow'], ['imunisasi', 'Jadwal Imunisasi', 'bi-shield-check'], ['notifikasi', 'Notifikasi WhatsApp', 'bi-whatsapp'], ['laporan', 'Laporan', 'bi-file-earmark-bar-graph-fill'], ['pengguna', 'Pengguna', 'bi-person-gear'], ['pengaturan', 'Pengaturan', 'bi-sliders']],
-    nakes: [['dashboard', 'Dashboard', 'bi-grid-1x2-fill'], ['data', 'Data Ibu & Balita', 'bi-people-fill'], ['pemeriksaan', 'Pemeriksaan', 'bi-clipboard2-pulse-fill'], ['kms', 'KMS Digital', 'bi-graph-up-arrow'], ['imunisasi', 'Jadwal Imunisasi', 'bi-shield-check'], ['laporan', 'Laporan', 'bi-file-earmark-bar-graph-fill']],
-    ortu: [['kms', 'Anak Saya', 'bi-heart-pulse-fill'], ['imunisasi', 'Jadwal Imunisasi', 'bi-shield-check']],
+    kader: [['dashboard', 'Dashboard', 'bi-grid-1x2-fill'], ['data', 'Data Ibu & Balita', 'bi-people-fill'], ['pemeriksaan', 'Pemeriksaan', 'bi-clipboard2-pulse-fill'], ['kms', 'KMS Digital', 'bi-graph-up-arrow'], ['imunisasi', 'Jadwal Imunisasi', 'bi-shield-check'], ['jenis-imunisasi', 'Jenis Imunisasi', 'bi-journal-medical'], ['notifikasi', 'Notifikasi WhatsApp', 'bi-whatsapp'], ['laporan', 'Laporan', 'bi-file-earmark-bar-graph-fill'], ['pengguna', 'Pengguna', 'bi-person-gear'], ['pengaturan', 'Pengaturan', 'bi-sliders']],
+    nakes: [['dashboard', 'Dashboard', 'bi-grid-1x2-fill'], ['data', 'Data Ibu & Balita', 'bi-people-fill'], ['pemeriksaan', 'Pemeriksaan', 'bi-clipboard2-pulse-fill'], ['kms', 'KMS Digital', 'bi-graph-up-arrow'], ['imunisasi', 'Jadwal Imunisasi', 'bi-shield-check'], ['jenis-imunisasi', 'Jenis Imunisasi', 'bi-journal-medical'], ['laporan', 'Laporan', 'bi-file-earmark-bar-graph-fill']],
+    ortu: [['kms', 'Anak Saya', 'bi-heart-pulse-fill'], ['imunisasi', 'Jadwal Imunisasi', 'bi-shield-check'], ['jenis-imunisasi', 'Jenis Imunisasi', 'bi-journal-medical']],
   };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   W.go = (h) => { if (location.hash === h) route(); else location.hash = h; };
@@ -181,6 +181,7 @@
     if (!TERSETEL) return renderSetup();
     if (!S.user) {
       if (page === '') return W.Pages.home && W.Pages.home.render(h);
+      if (page === 'jenis-imunisasi') return W.Pages['jenis-imunisasi'] && W.Pages['jenis-imunisasi'].render(h);
       if (page !== 'login') return W.go('#/login');
       return W.Pages.login.render(h);
     }

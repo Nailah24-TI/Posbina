@@ -5,16 +5,58 @@
 
   const pubNav = () => {
     const dest = S.user ? (S.profile.peran === 'ortu' ? 'kms' : 'dashboard') : 'login';
+    const onJenis = location.hash.replace(/^#\/?/, '').split('/')[0] === 'jenis-imunisasi';
     return html`
-      <nav class="pub-nav no-print"><div class="container d-flex align-items-center justify-content-between">
+      <nav class="pub-nav no-print"><div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">
         ${W.brandHtml()}
-        <div class="d-flex gap-2">
+        <div class="d-flex gap-2 align-items-center">
+          <a class="pub-link ${onJenis ? 'active' : ''}" href="#/jenis-imunisasi">Jenis Imunisasi</a>
           ${S.user
             ? html`<a class="btn btn-primary" href="#/${dest}"><i class="bi bi-grid-1x2-fill me-1"></i>Buka Aplikasi</a>`
             : html`<a class="btn btn-primary" href="#/login"><i class="bi bi-box-arrow-in-right me-1"></i>Masuk</a>`}
         </div>
       </div></nav>`;
   };
+
+  const JENIS_IMUNISASI = [
+    ['Hepatitis B (HB-0)', 'Kurang dari 24 jam setelah lahir', 'Vaksin untuk melindungi bayi dari infeksi virus Hepatitis B yang menyerang organ hati.', 'bi-heart-pulse'],
+    ['BCG', '1 bulan', 'Vaksin untuk melindungi anak dari penyakit TBC, terutama TBC berat seperti meningitis tuberkulosis.', 'bi-lungs'],
+    ['Polio Tetes (b-OPV)', '0–1, 2, 3, dan 4 bulan', 'Vaksin yang mengandung virus polio hidup yang dilemahkan dan diberikan melalui tetesan ke mulut untuk membentuk kekebalan terhadap polio.', 'bi-droplet'],
+    ['DPT-HB-Hib-IPV (Heksavalen)', '2, 3, dan 4 bulan', 'Vaksin kombinasi untuk melindungi anak dari enam penyakit, yaitu difteri, pertusis, tetanus, hepatitis B, infeksi Hib, dan polio.', 'bi-shield-plus'],
+    ['PCV (Pneumokokus)', '2, 3, dan 12 bulan', 'Vaksin untuk melindungi anak dari infeksi bakteri pneumokokus yang dapat menyebabkan pneumonia, meningitis, dan infeksi telinga.', 'bi-wind'],
+    ['Rotavirus (RV)', '2, 3, dan 4 bulan', 'Vaksin tetes melalui mulut untuk melindungi bayi dari infeksi rotavirus yang dapat menyebabkan diare berat, muntah, dan dehidrasi.', 'bi-moisture'],
+    ['Campak Rubela (MR)', '9 bulan dan 18 bulan', 'Vaksin untuk melindungi anak dari penyakit campak dan rubela yang dapat menimbulkan komplikasi kesehatan.', 'bi-virus'],
+    ['Japanese Encephalitis (JE)', '10 bulan, khusus wilayah endemis', 'Vaksin untuk melindungi anak dari infeksi virus JE yang menyerang sistem saraf dan dapat menyebabkan radang otak.', 'bi-bug'],
+    ['Imunisasi Lanjutan Usia 18 Bulan', '18 bulan', 'Pada usia 18 bulan, anak mendapatkan vaksin yang mengandung DPT dan vaksin MR dosis lanjutan untuk memperkuat perlindungan terhadap penyakit tersebut.', 'bi-arrow-repeat'],
+  ];
+
+  const jenisBody = () => html`
+    <div class="page-head">
+      <div>
+        <h1>Jenis-Jenis Imunisasi Anak</h1>
+        <p>Panduan singkat untuk orang tua dan pengguna POSBINA, dari lahir sampai usia 18 bulan.</p>
+      </div>
+    </div>
+    <div class="note-box mb-4">
+      <i class="bi bi-info-circle me-1"></i>
+      Bacaan ini membantu memahami manfaat tiap vaksin. Jadwal yang tercatat di POSBINA tetap mengikuti input kader dan anjuran bidan. Vaksin Japanese Encephalitis diberikan khusus di wilayah endemis.
+    </div>
+    <div class="row g-3">
+      ${JENIS_IMUNISASI.map(([nama, usia, teks, ico], i) => html`
+        <div class="col-md-6 col-xl-4">
+          <article class="imun-card h-100">
+            <div class="d-flex gap-3 align-items-start">
+              <div class="imun-no">${i + 1}</div>
+              <div>
+                <h2>${nama}</h2>
+                <span class="badge lv-info"><i class="bi bi-calendar3 me-1"></i>${usia}</span>
+              </div>
+            </div>
+            <p>${teks}</p>
+            <i class="bi ${ico} imun-ico" aria-hidden="true"></i>
+          </article>
+        </div>`)}
+    </div>`;
 
   /* ------------------------------------------------------------------ */
   W.Pages.home = {
@@ -41,6 +83,7 @@
             <p class="lead mb-4">POSBINA menyatukan pencatatan data ibu dan balita, KMS digital, serta pengingat imunisasi melalui WhatsApp dalam satu website.</p>
             <div class="d-flex flex-wrap gap-2">
               <a class="btn btn-coral btn-lg px-4" href="#/${S.user ? (S.profile.peran === 'ortu' ? 'kms' : 'dashboard') : 'login'}">${S.user ? 'Buka Aplikasi' : 'Masuk ke Sistem'}<i class="bi bi-arrow-right ms-2"></i></a>
+              <a class="btn btn-outline-primary btn-lg px-4" href="#/jenis-imunisasi"><i class="bi bi-journal-medical me-2"></i>Jenis Imunisasi Anak</a>
             </div>
             <div class="d-flex gap-4 mt-4 text-muted small flex-wrap">
               <span><i class="bi bi-phone me-1"></i>Responsif di HP &amp; laptop</span>
@@ -93,6 +136,18 @@
           <h2 class="section-title mb-4">Pengguna sistem</h2>
           <div class="row g-3">
             ${pengguna.map(([i, t, d]) => html`<div class="col-md-4"><div class="feat"><div class="ico ico-teal"><i class="bi ${i}"></i></div><h5>${t}</h5><p>${d}</p></div></div>`)}
+          </div>
+        </div></section>
+
+        <section class="py-5"><div class="container">
+          <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+              <h2 class="section-title mb-2">Kenali imunisasi anak</h2>
+              <p class="mb-0" style="color:#6d4456">Hepatitis B, BCG, polio, vaksin heksavalen, PCV, rotavirus, campak rubela, Japanese Encephalitis, dan imunisasi lanjutan usia 18 bulan dijelaskan dalam bahasa yang mudah dibaca orang tua.</p>
+            </div>
+            <div class="col-lg-5 text-lg-end">
+              <a class="btn btn-primary btn-lg" href="#/jenis-imunisasi">Baca jenis imunisasi<i class="bi bi-arrow-right ms-2"></i></a>
+            </div>
           </div>
         </div></section>
 
@@ -158,6 +213,25 @@
           h.act.tab({ dataset: { v: 'masuk' } });
         }
       };
+    },
+  };
+
+  /* ------------------------------------------------------------------ */
+  W.Pages['jenis-imunisasi'] = {
+    roles: ['kader', 'nakes', 'ortu'],
+    render() {
+      if (!S.user) {
+        $('#app').innerHTML = html`
+          ${pubNav()}
+          <section class="py-5"><div class="container">${jenisBody()}</div></section>
+          <footer class="foot"><div class="container d-flex flex-wrap justify-content-between gap-2">
+            <span>POSBINA &middot; Panduan imunisasi untuk orang tua</span>
+            <a class="link-light" href="#/">Kembali ke beranda</a>
+          </div></footer>`.s;
+        window.scrollTo(0, 0);
+        return;
+      }
+      return jenisBody();
     },
   };
 })(window);
