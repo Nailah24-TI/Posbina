@@ -63,11 +63,16 @@ create table if not exists public.pemeriksaan (
   berat_kg           numeric(5,2) check (berat_kg > 0 and berat_kg < 40),
   tinggi_cm          numeric(5,1) check (tinggi_cm > 20 and tinggi_cm < 150),
   lingkar_kepala_cm  numeric(4,1) check (lingkar_kepala_cm > 20 and lingkar_kepala_cm < 70),
+  lingkar_lengan_cm  numeric(4,1) check (lingkar_lengan_cm is null or (lingkar_lengan_cm > 5 and lingkar_lengan_cm < 30)),
   catatan            text,
   petugas_id         uuid default auth.uid() references public.profiles(id) on delete set null,
   created_at         timestamptz not null default now()
 );
 create index if not exists pemeriksaan_balita_idx on public.pemeriksaan(balita_id, tanggal);
+alter table public.pemeriksaan add column if not exists lingkar_lengan_cm numeric(4,1);
+alter table public.pemeriksaan drop constraint if exists pemeriksaan_lingkar_lengan_cm_check;
+alter table public.pemeriksaan add constraint pemeriksaan_lingkar_lengan_cm_check
+  check (lingkar_lengan_cm is null or (lingkar_lengan_cm > 5 and lingkar_lengan_cm < 30));
 
 -- Master jenis imunisasi
 create table if not exists public.jenis_imunisasi (

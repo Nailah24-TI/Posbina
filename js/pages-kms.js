@@ -139,8 +139,8 @@
       const sub = $('#buku-sub');
       if (sub) sub.textContent = ind === 'bb' ? 'Berat badan menurut umur' : 'Panjang / tinggi badan menurut umur';
       const copy = ind === 'bb'
-        ? { ok: ['Normal', 'Titik ada di jalur hijau'], warn: ['Perlu perhatian', 'Kurang, atau risiko lebih'], danger: ['Sangat kurang', 'Jauh di bawah jalur'] }
-        : { ok: ['Normal', 'Titik ada di jalur hijau'], warn: ['Pendek', 'Titik ada di jalur kuning'], danger: ['Sangat pendek', 'Titik ada di jalur merah'] };
+        ? { ok: ['Normal', 'Berat badan sesuai umur'], warn: ['Perlu perhatian', 'Kurang, atau risiko lebih'], danger: ['Sangat kurang', 'Gizi buruk, perlu perhatian segera'] }
+        : { ok: ['Tidak stunting', 'Tinggi badan sesuai umur'], warn: ['Stunting', 'Tinggi badan pendek untuk umur'], danger: ['Stunting berat', 'Sangat pendek, perlu perhatian segera'] };
       const last = [...rows()].reverse().find((r) => r.p[key] !== null && r.hh.umur >= 0 && r.hh.umur <= 60);
       const lv = last ? (ind === 'bb' ? last.hh.sbb.level : last.hh.stb.level) : '';
       W.$$('#jalur .jalur').forEach((el) => {
@@ -201,7 +201,7 @@
           <div class="flex-grow-1"><h1 class="h4 mb-1">${b.nama}</h1>
             <div class="text-muted">${perempuan ? 'Perempuan' : 'Laki-laki'} &middot; lahir ${W.fmtDate(b.tanggal_lahir)} &middot; umur <b>${W.umurText(b.tanggal_lahir)}</b>${b.ibu ? html` &middot; ibu/wali ${b.ibu.nama}` : ''}</div></div>
           ${lastR ? html`<div class="text-md-end"><div class="small text-muted mb-1">Pengukuran terakhir ${W.fmtDate(lastR.p.tanggal)}</div>
-            <div class="d-flex gap-1 flex-wrap justify-content-md-end">${lastR.p.berat_kg !== null ? html`<span class="badge lv-muted">${W.num(lastR.p.berat_kg, 1)} kg</span>${W.Growth.badge(lastR.hh.sbb)}` : ''}${lastR.p.tinggi_cm !== null ? html`<span class="badge lv-muted">${W.num(lastR.p.tinggi_cm, 1)} cm</span>${W.Growth.badge(lastR.hh.stb)}` : ''}</div></div>` : ''}
+            <div class="d-flex gap-1 flex-wrap justify-content-md-end">${lastR.p.berat_kg !== null ? html`<span class="badge lv-muted">${W.num(lastR.p.berat_kg, 1)} kg</span>${W.Growth.badge(lastR.hh.sbb)}` : ''}${lastR.p.tinggi_cm !== null ? html`<span class="badge lv-muted">${W.num(lastR.p.tinggi_cm, 1)} cm</span>${W.Growth.badge(lastR.hh.stb)}` : ''}${lastR.hh.zlk !== null ? W.Growth.badge(lastR.hh.slk) : ''}${lastR.hh.slila ? W.Growth.badge(lastR.hh.slila) : ''}</div></div>` : ''}
         </div></div>
 
         <div class="buku-kms jk-${b.jenis_kelamin} mb-3">
@@ -233,13 +233,17 @@
           </div>
         </div>
 
+        ${lastR ? html`<div class="card mb-3"><div class="card-header"><i class="bi bi-clipboard2-pulse me-2"></i>Arti hasil pengukuran terakhir</div><div class="card-body">${W.Growth.kotak(lastR.hh, W.umurText(b.tanggal_lahir, lastR.p.tanggal))}</div></div>` : ''}
+
         <div class="card mb-3"><div class="card-header"><i class="bi bi-table me-2"></i>Riwayat pengukuran</div>
-          <div class="card-body p-0">${withDelta.length ? html`<div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Tanggal</th><th>Umur</th><th>BB (kg)</th><th>Selisih</th><th>TB/PB (cm)</th><th>LK (cm)</th><th>BB/U</th><th>TB/U</th><th>Catatan</th></tr></thead><tbody>
+          <div class="card-body p-0">${withDelta.length ? html`<div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Tanggal</th><th>Umur</th><th>BB (kg)</th><th>Selisih</th><th>TB/PB (cm)</th><th>LK (cm)</th><th>LILA (cm)</th><th>BB/U</th><th>TB/U</th><th>LK/U</th><th>LILA</th><th>Catatan</th></tr></thead><tbody>
             ${withDelta.map(({ p, hh, d }) => html`<tr><td class="text-nowrap">${W.fmtDate(p.tanggal)}</td><td class="text-nowrap">${W.umurText(b.tanggal_lahir, p.tanggal)}</td>
               <td>${W.num(p.berat_kg, 1)}</td><td class="${d !== null && d < 0 ? 'text-danger' : ''}">${d === null ? '-' : (d > 0 ? '+' : '') + d.toFixed(2).replace('.', ',')}</td>
-              <td>${W.num(p.tinggi_cm, 1)}</td><td>${W.num(p.lingkar_kepala_cm, 1)}</td>
-              <td>${p.berat_kg !== null ? html`${W.Growth.badge(hh.sbb)}<div class="small text-muted">z ${W.Growth.zText(hh.zbb)}</div>` : '-'}</td>
-              <td>${p.tinggi_cm !== null ? html`${W.Growth.badge(hh.stb)}<div class="small text-muted">z ${W.Growth.zText(hh.ztb)}</div>` : '-'}</td><td>${p.catatan || ''}</td></tr>`)}
+              <td>${W.num(p.tinggi_cm, 1)}</td><td>${W.num(p.lingkar_kepala_cm, 1)}</td><td>${W.num(p.lingkar_lengan_cm, 1)}</td>
+              <td>${hh.zbb !== null ? html`${W.Growth.badge(hh.sbb)}<div class="small text-muted">z ${W.Growth.zText(hh.zbb)}</div>` : '-'}</td>
+              <td>${hh.ztb !== null ? html`${W.Growth.badge(hh.stb)}<div class="small text-muted">z ${W.Growth.zText(hh.ztb)}</div>` : '-'}</td>
+              <td>${hh.zlk !== null ? html`${W.Growth.badge(hh.slk)}<div class="small text-muted">z ${W.Growth.zText(hh.zlk)}</div>` : '-'}</td>
+              <td>${hh.slila ? W.Growth.badge(hh.slila) : '-'}</td><td>${p.catatan || ''}</td></tr>`)}
             </tbody></table></div>` : W.empty('bi-clipboard2', 'Belum ada pengukuran.')}</div></div>
 
         <div class="card mb-3"><div class="card-header d-flex justify-content-between align-items-center"><span><i class="bi bi-shield-check me-2"></i>Jadwal &amp; riwayat imunisasi</span>

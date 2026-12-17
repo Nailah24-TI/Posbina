@@ -63,7 +63,7 @@
     render() {
       const fitur = [
         ['bi-people-fill', 'ico-teal', 'Data Ibu & Balita', 'Identitas ibu dan anak, tanggal lahir, jenis kelamin, alamat, serta kontak wali yang tersimpan terstruktur dan mudah dicari.'],
-        ['bi-clipboard2-pulse-fill', 'ico-coral', 'Pemeriksaan', 'Formulir berat badan, panjang/tinggi badan, dan lingkar kepala. Setiap pengukuran menjadi riwayat baru tanpa menimpa data lama.'],
+        ['bi-clipboard2-pulse-fill', 'ico-coral', 'Pemeriksaan', 'Berat badan, panjang/tinggi badan, lingkar kepala, dan lingkar lengan (LILA). Hasilnya menjelaskan stunting, gizi, dan apakah perlu perhatian.'],
         ['bi-graph-up-arrow', 'ico-amber', 'KMS Digital', 'Grafik pertumbuhan berdasarkan umur dan jenis kelamin dengan standar WHO, lengkap dengan tabel riwayat.'],
         ['bi-shield-check', 'ico-blue', 'Jadwal Imunisasi', 'Jenis imunisasi, tanggal rencana, tanggal pemberian, status, dan catatan dalam satu daftar.'],
         ['bi-whatsapp', 'ico-teal', 'Notifikasi WhatsApp', 'Pengingat otomatis sebelum jadwal imunisasi, hanya untuk orang tua yang sudah memberi persetujuan.'],

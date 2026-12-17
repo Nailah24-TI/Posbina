@@ -758,36 +758,31 @@ W.Pages.data = {
       const opsi = (sel) => balita.filter((b) => !filter || b.nama.toLowerCase().includes(filter) || (b.ibu && b.ibu.nama.toLowerCase().includes(filter)))
         .map((b) => html`<option value="${b.id}" ${b.id === sel ? 'selected' : ''}>${b.nama} (${b.jenis_kelamin === 'L' ? 'L' : 'P'}, ${W.umurText(b.tanggal_lahir)}) - ${b.ibu ? b.ibu.nama : ''}</option>`);
 
-      const tabel = () => recent.length ? html`<div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Tanggal</th><th>Balita</th><th>BB (kg)</th><th>TB/PB (cm)</th><th>LK (cm)</th><th>Status</th><th></th></tr></thead><tbody>
+      const tabel = () => recent.length ? html`<div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Tanggal</th><th>Balita</th><th>BB (kg)</th><th>TB/PB (cm)</th><th>LK (cm)</th><th>LILA (cm)</th><th>Hasil</th><th></th></tr></thead><tbody>
         ${recent.map((p) => { const hh = W.Growth.hitung(p.balita, p); return html`<tr>
           <td>${W.fmtDate(p.tanggal)}</td><td><a class="text-decoration-none fw-semibold" href="#/kms/${p.balita.id}">${p.balita.nama}</a></td>
-          <td>${W.num(p.berat_kg, 1)}</td><td>${W.num(p.tinggi_cm, 1)}</td><td>${W.num(p.lingkar_kepala_cm, 1)}</td>
-          <td>${p.berat_kg ? W.Growth.badge(hh.sbb) : ''} ${p.tinggi_cm ? W.Growth.badge(hh.stb) : ''}</td>
+          <td>${W.num(p.berat_kg, 1)}</td><td>${W.num(p.tinggi_cm, 1)}</td><td>${W.num(p.lingkar_kepala_cm, 1)}</td><td>${W.num(p.lingkar_lengan_cm, 1)}</td>
+          <td>${p.berat_kg !== null ? W.Growth.badge(hh.sbb) : ''} ${p.tinggi_cm !== null ? W.Growth.badge(hh.stb) : ''} ${hh.zlk !== null ? W.Growth.badge(hh.slk) : ''} ${hh.slila ? W.Growth.badge(hh.slila) : ''}</td>
           <td class="text-end table-actions text-nowrap"><button class="btn btn-sm btn-outline-secondary" data-act="editPem" data-id="${p.id}"><i class="bi bi-pencil"></i></button>
             ${kader ? html` <button class="btn btn-sm btn-outline-danger" data-act="hapusPem" data-id="${p.id}"><i class="bi bi-trash"></i></button>` : ''}</td></tr>`; })}
         </tbody></table></div>` : W.empty('bi-clipboard2', 'Belum ada pemeriksaan.');
       const drawRecent = () => { $('#recent').innerHTML = tabel().s; };
 
+      const angka = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
       /* hasil perhitungan langsung */
-      const hasilHtml = (b, tgl, bb, tb) => {
+      const hasilHtml = (b, tgl, bb, tb, lk, lila) => {
         if (!b || !tgl) return '';
-        const hh = W.Growth.hitung(b, { tanggal: tgl, berat_kg: bb || null, tinggi_cm: tb || null });
+        const hh = W.Growth.hitung(b, { tanggal: tgl, berat_kg: bb, tinggi_cm: tb, lingkar_kepala_cm: lk, lingkar_lengan_cm: lila });
         if (hh.umur < 0) return html`<div class="alert alert-danger py-2 mb-0">Tanggal pemeriksaan sebelum tanggal lahir.</div>`;
-        if (hh.umur > 60) return html`<div class="alert alert-secondary py-2 mb-0">Standar KMS ini berlaku untuk usia 0-60 bulan.</div>`;
-        if (!bb && !tb) return '';
-        const ganjil = (hh.zbb !== null && Math.abs(hh.zbb) > 5) || (hh.ztb !== null && Math.abs(hh.ztb) > 5);
-        return html`<div class="p-3 rounded-3" style="background:#f1f8f6">
-          <div class="small text-muted mb-2">Umur ${W.umurText(b.tanggal_lahir, tgl)}</div>
-          ${bb ? html`<div class="d-flex justify-content-between align-items-center mb-1"><span>BB/U <span class="text-muted">(z ${W.Growth.zText(hh.zbb)})</span></span>${W.Growth.badge(hh.sbb)}</div>` : ''}
-          ${tb ? html`<div class="d-flex justify-content-between align-items-center mb-1"><span>TB/U <span class="text-muted">(z ${W.Growth.zText(hh.ztb)})</span></span>${W.Growth.badge(hh.stb)}</div>` : ''}
-          ${ganjil ? html`<div class="small text-danger mt-2"><i class="bi bi-exclamation-triangle me-1"></i>Nilai sangat jauh dari standar. Periksa kembali angka yang dimasukkan.</div>` : ''}
-          ${W.Growth.perluTinjau(hh) ? html`<div class="small mt-2"><i class="bi bi-eye me-1"></i>Perlu ditinjau tenaga kesehatan.</div>` : ''}
-        </div>`;
+        if (!bb && !tb && !lk && !lila) return '';
+        const ganjil = [hh.zbb, hh.ztb, hh.zlk].some((z) => z !== null && Math.abs(z) > 5);
+        const batas = hh.umur > 60 ? html`<div class="alert alert-secondary py-2">Standar berat, tinggi, dan lingkar kepala ini berlaku untuk usia 0–60 bulan.</div>` : '';
+        return html`${batas}${W.Growth.kotak(hh, W.umurText(b.tanggal_lahir, tgl))}${ganjil ? html`<div class="small text-danger mt-2"><i class="bi bi-exclamation-triangle me-1"></i>Nilai sangat jauh dari standar. Periksa kembali angka yang dimasukkan.</div>` : ''}`;
       };
       const live = () => {
         const f = $('#f-pem'); if (!f) return;
         const b = balita.find((x) => x.id === f.elements.balita_id.value);
-        $('#live').innerHTML = hasilHtml(b, f.elements.tanggal.value, parseFloat(f.elements.berat_kg.value), parseFloat(f.elements.tinggi_cm.value)).toString();
+        $('#live').innerHTML = hasilHtml(b, f.elements.tanggal.value, angka(f.elements.berat_kg.value), angka(f.elements.tinggi_cm.value), angka(f.elements.lingkar_kepala_cm.value), angka(f.elements.lingkar_lengan_cm.value)).toString();
       };
       h.input.live = live;
       h.input.cariBalita = (el) => {
@@ -802,13 +797,13 @@ W.Pages.data = {
         const b = balita.find((x) => x.id === d.balita_id);
         if (!b) return W.toast('Pilih balita terlebih dahulu.', 'danger');
         if (d.tanggal < b.tanggal_lahir) return W.toast('Tanggal pemeriksaan tidak boleh sebelum tanggal lahir.', 'danger');
-        const bb = d.berat_kg ? +d.berat_kg : null, tb = d.tinggi_cm ? +d.tinggi_cm : null, lk = d.lingkar_kepala_cm ? +d.lingkar_kepala_cm : null;
-        if (!bb && !tb) return W.toast('Isi minimal berat badan atau panjang/tinggi badan.', 'danger');
-        await q(sb().from('pemeriksaan').insert({ balita_id: b.id, tanggal: d.tanggal, berat_kg: bb, tinggi_cm: tb, lingkar_kepala_cm: lk, catatan: W.val(d.catatan), petugas_id: S.user.id }));
-        const hh = W.Growth.hitung(b, { tanggal: d.tanggal, berat_kg: bb, tinggi_cm: tb });
+        const bb = d.berat_kg ? +d.berat_kg : null, tb = d.tinggi_cm ? +d.tinggi_cm : null, lk = d.lingkar_kepala_cm ? +d.lingkar_kepala_cm : null, lila = d.lingkar_lengan_cm ? +d.lingkar_lengan_cm : null;
+        if (!bb && !tb && !lk && !lila) return W.toast('Isi minimal satu pengukuran.', 'danger');
+        await q(sb().from('pemeriksaan').insert({ balita_id: b.id, tanggal: d.tanggal, berat_kg: bb, tinggi_cm: tb, lingkar_kepala_cm: lk, lingkar_lengan_cm: lila, catatan: W.val(d.catatan), petugas_id: S.user.id }));
+        const hh = W.Growth.hitung(b, { tanggal: d.tanggal, berat_kg: bb, tinggi_cm: tb, lingkar_kepala_cm: lk, lingkar_lengan_cm: lila });
         W.toast('Pemeriksaan ' + b.nama + ' tersimpan.');
-        $('#hasil-simpan').innerHTML = html`<div class="alert alert-success d-flex justify-content-between align-items-center flex-wrap gap-2"><div><b>${b.nama}</b> tersimpan. ${bb ? html`BB/U: ${W.Growth.badge(hh.sbb)}` : ''} ${tb ? html`TB/U: ${W.Growth.badge(hh.stb)}` : ''}</div><a class="btn btn-sm btn-success" href="#/kms/${b.id}">Lihat KMS</a></div>`.s;
-        ['berat_kg', 'tinggi_cm', 'lingkar_kepala_cm', 'catatan'].forEach((n) => (f.elements[n].value = ''));
+        $('#hasil-simpan').innerHTML = html`<div class="alert alert-success d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><div><b>${b.nama}</b> tersimpan.</div><a class="btn btn-sm btn-success" href="#/kms/${b.id}">Lihat KMS</a></div>${W.Growth.kotak(hh, W.umurText(b.tanggal_lahir, d.tanggal))}`.s;
+        ['berat_kg', 'tinggi_cm', 'lingkar_kepala_cm', 'lingkar_lengan_cm', 'catatan'].forEach((n) => (f.elements[n].value = ''));
         f.elements.balita_id.value = ''; $('#live').innerHTML = '';
         await loadRecent(); drawRecent();
       };
@@ -820,17 +815,18 @@ W.Pages.data = {
           title: 'Ubah Pemeriksaan - ' + p.balita.nama,
           body: html`<form data-form="pemEdit" id="f-pemedit"><input type="hidden" name="id" value="${p.id}">
             <div class="mb-3"><label class="form-label">Tanggal</label><input class="form-control" type="date" name="tanggal" required max="${W.today()}" min="${p.balita.tanggal_lahir}" value="${p.tanggal}"></div>
-            <div class="row g-3 mb-3"><div class="col-4"><label class="form-label">BB (kg)</label><input class="form-control" type="number" step="0.01" min="0.5" max="39" name="berat_kg" value="${p.berat_kg ?? ''}"></div>
-              <div class="col-4"><label class="form-label">TB/PB (cm)</label><input class="form-control" type="number" step="0.1" min="25" max="149" name="tinggi_cm" value="${p.tinggi_cm ?? ''}"></div>
-              <div class="col-4"><label class="form-label">LK (cm)</label><input class="form-control" type="number" step="0.1" min="20" max="69" name="lingkar_kepala_cm" value="${p.lingkar_kepala_cm ?? ''}"></div></div>
+            <div class="row g-3 mb-3"><div class="col-6"><label class="form-label">BB (kg)</label><input class="form-control" type="number" step="0.01" min="0.5" max="39" name="berat_kg" value="${p.berat_kg ?? ''}"></div>
+              <div class="col-6"><label class="form-label">TB/PB (cm)</label><input class="form-control" type="number" step="0.1" min="25" max="149" name="tinggi_cm" value="${p.tinggi_cm ?? ''}"></div>
+              <div class="col-6"><label class="form-label">Lingkar kepala (cm)</label><input class="form-control" type="number" step="0.1" min="20" max="69" name="lingkar_kepala_cm" value="${p.lingkar_kepala_cm ?? ''}"></div>
+              <div class="col-6"><label class="form-label">LILA (cm)</label><input class="form-control" type="number" step="0.1" min="6" max="25" name="lingkar_lengan_cm" value="${p.lingkar_lengan_cm ?? ''}"></div></div>
             <div class="mb-0"><label class="form-label">Catatan</label><input class="form-control" name="catatan" maxlength="200" value="${p.catatan || ''}"></div></form>`,
           footer: html`<button class="btn btn-light" data-bs-dismiss="modal">Batal</button><button class="btn btn-primary" type="submit" form="f-pemedit">Simpan</button>`,
         });
       };
       h.form.pemEdit = async (f) => {
         const d = W.fd(f);
-        if (!d.berat_kg && !d.tinggi_cm) return W.toast('Isi minimal berat atau tinggi badan.', 'danger');
-        await q(sb().from('pemeriksaan').update({ tanggal: d.tanggal, berat_kg: d.berat_kg ? +d.berat_kg : null, tinggi_cm: d.tinggi_cm ? +d.tinggi_cm : null, lingkar_kepala_cm: d.lingkar_kepala_cm ? +d.lingkar_kepala_cm : null, catatan: W.val(d.catatan) }).eq('id', d.id));
+        if (!d.berat_kg && !d.tinggi_cm && !d.lingkar_kepala_cm && !d.lingkar_lengan_cm) return W.toast('Isi minimal satu pengukuran.', 'danger');
+        await q(sb().from('pemeriksaan').update({ tanggal: d.tanggal, berat_kg: d.berat_kg ? +d.berat_kg : null, tinggi_cm: d.tinggi_cm ? +d.tinggi_cm : null, lingkar_kepala_cm: d.lingkar_kepala_cm ? +d.lingkar_kepala_cm : null, lingkar_lengan_cm: d.lingkar_lengan_cm ? +d.lingkar_lengan_cm : null, catatan: W.val(d.catatan) }).eq('id', d.id));
         W.closeModal(); W.toast('Pemeriksaan diperbarui.'); await loadRecent(); drawRecent();
       };
       h.act.hapusPem = async (el) => {
@@ -850,7 +846,8 @@ W.Pages.data = {
               <div class="row g-3 mb-3">
                 <div class="col-6"><label class="form-label">Berat badan (kg)</label><input class="form-control" type="number" inputmode="decimal" step="0.01" min="0.5" max="39" name="berat_kg" placeholder="mis. 8,4" data-input="live"></div>
                 <div class="col-6"><label class="form-label">Panjang/tinggi (cm)</label><input class="form-control" type="number" inputmode="decimal" step="0.1" min="25" max="149" name="tinggi_cm" placeholder="mis. 70,5" data-input="live"></div>
-                <div class="col-6"><label class="form-label">Lingkar kepala (cm)</label><input class="form-control" type="number" inputmode="decimal" step="0.1" min="20" max="69" name="lingkar_kepala_cm" placeholder="bila diukur"></div>
+                <div class="col-6"><label class="form-label">Lingkar kepala (cm)</label><input class="form-control" type="number" inputmode="decimal" step="0.1" min="20" max="69" name="lingkar_kepala_cm" placeholder="mis. 44" data-input="live"></div>
+                <div class="col-6"><label class="form-label">Lingkar lengan / LILA (cm)</label><input class="form-control" type="number" inputmode="decimal" step="0.1" min="6" max="25" name="lingkar_lengan_cm" placeholder="mis. 13,5" data-input="live"></div>
               </div>
               <div class="mb-3"><label class="form-label">Catatan</label><input class="form-control" name="catatan" maxlength="200"></div>
               <div id="live" class="mb-3"></div>

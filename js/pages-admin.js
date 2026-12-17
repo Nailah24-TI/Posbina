@@ -8,6 +8,13 @@
      NOTIFIKASI WHATSAPP
      ===================================================================== */
   const NOTIF = { menunggu: ['Menunggu', 'info'], terkirim: ['Terkirim', 'ok'], gagal: ['Gagal', 'danger'], dilewati: ['Dilewati', 'na'] };
+  const hariList = () => (Array.isArray(S.settings.hari_pengingat) && S.settings.hari_pengingat.length ? S.settings.hari_pengingat : [3, 1]);
+  const contohPesan = (tpl, posyandu) => String(tpl || '')
+    .replaceAll('{nama_anak}', 'Aisyah')
+    .replaceAll('{imunisasi}', 'Campak Rubela (MR)')
+    .replaceAll('{tanggal}', '12-01-2027')
+    .replaceAll('{posyandu}', posyandu || S.settings.nama_posyandu || 'Posyandu');
+  const waChat = (pesan, meta) => html`<div class="wa-screen"><div class="wa-bar"><i class="bi bi-whatsapp me-1"></i>WhatsApp</div><div class="wa-thread"><div class="wa-bubble">${pesan || 'Pesan masih kosong.'}${meta ? html`<div class="wa-meta">${meta}</div>` : ''}</div></div></div>`;
   async function panggilFungsi(body) {
     const { data, error } = await sb().functions.invoke('kirim-pengingat', { body });
     if (error) {
@@ -27,13 +34,13 @@
       const load = async () => { list = await q(sb().from('notifikasi_wa').select('*,balita(id,nama)').order('tanggal_kirim', { ascending: false }).order('created_at', { ascending: false }).limit(150)); };
       await load();
       const hitung = () => ['menunggu', 'terkirim', 'gagal', 'dilewati'].map((s) => [s, list.filter((n) => n.status === s).length]);
-      const tabel = () => list.length ? html`<div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Tgl kirim</th><th>Balita</th><th>Tujuan</th><th>Jenis</th><th>Status</th><th>Respon API</th><th></th></tr></thead><tbody>
+      const tabel = () => list.length ? html`<div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Tgl kirim</th><th>Balita</th><th>Tujuan</th><th>Status</th><th>Pesan ke orang tua</th><th></th></tr></thead><tbody>
         ${list.map((n) => {
           const status = NOTIF[n.status] || ['Tidak dikenal', 'na'];
           const balita = n.balita;
-          return html`<tr><td class="text-nowrap">${W.fmtDate(n.tanggal_kirim)}</td><td>${balita ? html`<a class="text-decoration-none fw-semibold" href="#/kms/${balita.id}">${balita.nama}</a>` : '-'}</td>
-          <td>${W.maskWa(n.no_tujuan)}</td><td>${n.jenis}</td><td><span class="badge lv-${status[1]}">${status[0]}</span>${n.dikirim_pada ? html`<div class="small text-muted">${W.fmtDateTime(n.dikirim_pada)}</div>` : ''}</td>
-          <td class="small text-muted" style="max-width:260px;white-space:normal;word-break:break-word">${n.respon || '-'}</td>
+          return html`<tr><td class="text-nowrap">${W.fmtDate(n.tanggal_kirim)}<div class="small text-muted">${n.jenis}</div></td><td>${balita ? html`<a class="text-decoration-none fw-semibold" href="#/kms/${balita.id}">${balita.nama}</a>` : '-'}</td>
+          <td>${W.maskWa(n.no_tujuan)}</td><td><span class="badge lv-${status[1]}">${status[0]}</span>${n.dikirim_pada ? html`<div class="small text-muted">${W.fmtDateTime(n.dikirim_pada)}</div>` : ''}${n.status === 'gagal' && n.respon ? html`<div class="small text-danger mt-1">${n.respon}</div>` : ''}</td>
+          <td style="min-width:240px">${waChat(n.pesan, n.status === 'terkirim' ? 'Terkirim' : n.jenis)}</td>
           <td class="text-end text-nowrap table-actions">${n.status === 'gagal' ? html`<button class="btn btn-sm btn-outline-primary" data-act="ulang" data-id="${n.id}" title="Kirim ulang"><i class="bi bi-arrow-repeat"></i></button>` : ''}
             ${n.status === 'menunggu' ? html`<button class="btn btn-sm btn-outline-secondary" data-act="lewati" data-id="${n.id}" title="Lewati"><i class="bi bi-skip-forward"></i></button>` : ''}</td></tr>`;
         })}
@@ -79,9 +86,9 @@
           <div class="col-lg-4">
             <div class="card mb-3"><div class="card-header">Pesan uji</div><div class="card-body">
               <form data-form="uji"><label class="form-label">Nomor WhatsApp tujuan</label><div class="input-group"><input class="form-control" name="no" type="tel" placeholder="08xxxxxxxxxx" required><button class="btn btn-outline-primary" type="submit">Kirim</button></div></form></div></div>
-            <div class="card"><div class="card-header">Template pesan</div><div class="card-body">
-              <div class="p-3 rounded-3 small" style="background:#e7f8ee;white-space:pre-wrap">${S.settings.template_pesan}</div>
-              <div class="small text-muted mt-2">Jadwal kirim: H-${[...S.settings.hari_pengingat].join(' dan H-')}</div></div></div>
+            <div class="card"><div class="card-header">Contoh chat ke orang tua</div><div class="card-body">
+              ${waChat(contohPesan(S.settings.template_pesan, S.settings.nama_posyandu), 'H-' + hariList().join(' dan H-'))}
+              <div class="small text-muted mt-2">Nama, imunisasi, dan tanggal di atas adalah contoh. Pesan sungguhan memakai data anak.</div></div></div>
           </div>
         </div>`;
     },
@@ -232,8 +239,8 @@
 
       h.input.bulan = async (el) => { if (!el.value) return; ym = el.value; await hitungData(); draw(); };
       h.act.csvPem = () => {
-        const r = [['Tanggal', 'Nama balita', 'JK', 'Tanggal lahir', 'Umur (bulan)', 'BB (kg)', 'TB/PB (cm)', 'LK (cm)', 'z BB/U', 'Status BB/U', 'z TB/U', 'Status TB/U', 'Catatan']];
-        D.rows.forEach(({ p, hh }) => r.push([p.tanggal, p.balita.nama, p.balita.jenis_kelamin, p.balita.tanggal_lahir, hh.umur.toFixed(1), p.berat_kg ?? '', p.tinggi_cm ?? '', p.lingkar_kepala_cm ?? '', hh.zbb === null ? '' : hh.zbb.toFixed(2), p.berat_kg !== null ? hh.sbb.label : '', hh.ztb === null ? '' : hh.ztb.toFixed(2), p.tinggi_cm !== null ? hh.stb.label : '', p.catatan || '']));
+        const r = [['Tanggal', 'Nama balita', 'JK', 'Tanggal lahir', 'Umur (bulan)', 'BB (kg)', 'TB/PB (cm)', 'LK (cm)', 'LILA (cm)', 'z BB/U', 'Status BB/U', 'z TB/U', 'Status TB/U', 'z LK/U', 'Status LK/U', 'Status LILA', 'Catatan']];
+        D.rows.forEach(({ p, hh }) => r.push([p.tanggal, p.balita.nama, p.balita.jenis_kelamin, p.balita.tanggal_lahir, hh.umur.toFixed(1), p.berat_kg ?? '', p.tinggi_cm ?? '', p.lingkar_kepala_cm ?? '', p.lingkar_lengan_cm ?? '', hh.zbb === null ? '' : hh.zbb.toFixed(2), hh.zbb !== null ? hh.sbb.label : '', hh.ztb === null ? '' : hh.ztb.toFixed(2), hh.ztb !== null ? hh.stb.label : '', hh.zlk === null ? '' : hh.zlk.toFixed(2), hh.zlk !== null ? hh.slk.label : '', hh.slila ? hh.slila.label : '', p.catatan || '']));
         W.downloadCSV(`posbina-pemeriksaan-${ym}.csv`, r);
       };
       h.act.csvImun = () => {
@@ -293,6 +300,12 @@
           <td class="text-end table-actions"><button class="btn btn-sm btn-outline-secondary" data-act="editJenis" data-id="${j.id}"><i class="bi bi-pencil"></i></button></td></tr>`)}</tbody></table></div>`;
       const draw = () => { $('#jenis').innerHTML = tabelJenis().s; };
 
+      h.input.tpl = () => {
+        const f = document.querySelector('[data-form="set"]');
+        const box = $('#wa-contoh');
+        if (!f || !box) return;
+        box.innerHTML = waChat(contohPesan(f.elements.template.value, f.elements.nama.value), 'Contoh chat').s;
+      };
       h.form.set = async (f) => {
         const d = W.fd(f);
         const hari = [...new Set(d.hari.split(/[,\s]+/).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 30))].sort((a, b) => b - a);
@@ -320,9 +333,10 @@
           <div class="col-lg-6"><div class="card"><div class="card-header">Posyandu &amp; pengingat</div><div class="card-body">
             <form data-form="set">
               <div class="mb-3"><label class="form-label">Nama Posyandu</label><input class="form-control" name="nama" required maxlength="80" value="${S.settings.nama_posyandu}"></div>
-              <div class="mb-3"><label class="form-label">Hari pengingat sebelum jadwal</label><input class="form-control" name="hari" required placeholder="3, 1" value="${S.settings.hari_pengingat.join(', ')}"></div>
-              <div class="mb-3"><label class="form-label">Template pesan WhatsApp</label><textarea class="form-control" name="template" rows="6" required maxlength="900">${S.settings.template_pesan}</textarea>
+              <div class="mb-3"><label class="form-label">Hari pengingat sebelum jadwal</label><input class="form-control" name="hari" required placeholder="3, 1" value="${hariList().join(', ')}"></div>
+              <div class="mb-3"><label class="form-label">Template pesan WhatsApp</label><textarea class="form-control" name="template" rows="6" required maxlength="900" data-input="tpl">${S.settings.template_pesan || ''}</textarea>
                 <div class="form-text">Variabel: <code>{nama_anak}</code> <code>{imunisasi}</code> <code>{tanggal}</code> <code>{posyandu}</code></div></div>
+              <div class="mb-3" id="wa-contoh">${waChat(contohPesan(S.settings.template_pesan, S.settings.nama_posyandu), 'Contoh chat')}</div>
               <button class="btn btn-primary" type="submit">Simpan Pengaturan</button>
             </form></div></div></div>
           <div class="col-lg-6"><div class="card"><div class="card-header d-flex justify-content-between align-items-center"><span>Master jadwal imunisasi</span><button class="btn btn-sm btn-outline-primary" data-act="tambahJenis"><i class="bi bi-plus-lg"></i> Tambah</button></div>

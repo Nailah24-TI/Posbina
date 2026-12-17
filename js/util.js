@@ -99,28 +99,76 @@
     },
     /** klasifikasi mengacu pada Permenkes No. 2 Tahun 2020 (standar antropometri anak) */
     status(ind, z) {
-      if (z === null || z === undefined) return { label: 'Tidak dapat dihitung', level: 'na' };
+      const pack = (label, level, arti, perhatian) => ({ label, level, arti, perhatian });
+      if (z === null || z === undefined) return pack('Tidak dapat dihitung', 'na', 'Angka ini belum bisa dibandingkan dengan standar umur.', '');
       if (ind === 'bb') {
-        if (z < -3) return { label: 'Berat badan sangat kurang', level: 'danger' };
-        if (z < -2) return { label: 'Berat badan kurang', level: 'warn' };
-        if (z <= 1) return { label: 'Berat badan normal', level: 'ok' };
-        return { label: 'Risiko berat badan lebih', level: 'warn' };
+        if (z < -3) return pack('Berat badan sangat kurang', 'danger', 'Berat badan jauh di bawah standar umur. Ini termasuk gizi buruk.', 'Perlu perhatian segera. Rujuk ke bidan atau puskesmas.');
+        if (z < -2) return pack('Berat badan kurang', 'warn', 'Berat badan kurang untuk umurnya.', 'Perlu perhatian. Pantau asupan makan dan timbang ulang di posyandu.');
+        if (z <= 1) return pack('Berat badan normal', 'ok', 'Berat badan sesuai umur.', 'Tidak perlu perhatian khusus. Tetap timbang rutin di posyandu.');
+        return pack('Risiko berat badan lebih', 'warn', 'Berat badan lebih tinggi dari standar umur.', 'Perlu perhatian pada porsi dan jenis makanan.');
       }
-      if (z < -3) return { label: 'Sangat pendek', level: 'danger' };
-      if (z < -2) return { label: 'Pendek', level: 'warn' };
-      if (z <= 3) return { label: 'Tinggi badan normal', level: 'ok' };
-      return { label: 'Tinggi', level: 'info' };
+      if (ind === 'lk') {
+        if (z < -2) return pack('Lingkar kepala kecil', 'danger', 'Lingkar kepala lebih kecil dari ukuran yang biasa untuk umur ini.', 'Perlu perhatian. Konsultasikan ke bidan atau dokter.');
+        if (z <= 2) return pack('Lingkar kepala normal', 'ok', 'Ukuran lingkar kepala sesuai dengan umurnya.', 'Tidak perlu perhatian khusus untuk lingkar kepala.');
+        return pack('Lingkar kepala besar', 'warn', 'Lingkar kepala lebih besar dari ukuran yang biasa untuk umur ini.', 'Perlu perhatian. Konsultasikan ke bidan atau dokter.');
+      }
+      if (z < -3) return pack('Stunting berat', 'danger', 'Tinggi badan sangat pendek untuk umur. Ini stunting berat.', 'Perlu perhatian segera. Rujuk ke bidan atau puskesmas.');
+      if (z < -2) return pack('Stunting', 'warn', 'Tinggi badan pendek untuk umur. Ini stunting.', 'Perlu perhatian. Pantau tumbuh kembang dan konsultasikan ke bidan.');
+      if (z <= 3) return pack('Tidak stunting', 'ok', 'Tinggi badan sesuai umur. Anak tidak stunting.', 'Tidak perlu perhatian khusus untuk tinggi badan.');
+      return pack('Tinggi badan tinggi', 'info', 'Tinggi badan di atas standar umur.', 'Catat dan konsultasikan bila ada keluhan lain.');
+    },
+    /**
+     * Pita LILA anak 6–59 bulan (Permenkes No. 2 Tahun 2020):
+     * merah < 11,5 cm, kuning 11,5–<12,5 cm, hijau ≥ 12,5 cm.
+     */
+    lila(m, cm) {
+      if (cm === null || cm === undefined || cm === '') return null;
+      const x = +cm;
+      if (!Number.isFinite(x)) return null;
+      const angka = W.num(x, 1);
+      if (m < 6) return { label: 'LILA tercatat', level: 'na', arti: `Lingkar lengan ${angka} cm tercatat. Ambang pita LILA dipakai mulai usia 6 bulan.`, perhatian: 'Pada usia ini, normal atau tidaknya gizi dilihat dari berat badan dan tinggi badan.' };
+      if (m > 59) return { label: 'Di luar rentang LILA', level: 'na', arti: `Lingkar lengan ${angka} cm tercatat. Ambang pita LILA posyandu berlaku untuk usia 6–59 bulan.`, perhatian: 'Gunakan hasil berat badan dan tinggi badan.' };
+      if (x < 11.5) return { label: 'LILA gizi buruk', level: 'danger', arti: `Lingkar lengan ${angka} cm ada di pita merah (di bawah 11,5 cm).`, perhatian: 'Perlu perhatian segera. Rujuk ke bidan atau puskesmas. Hasil ini terpisah dari berat dan tinggi badan.' };
+      if (x < 12.5) return { label: 'LILA gizi kurang', level: 'warn', arti: `Lingkar lengan ${angka} cm ada di pita kuning (11,5 cm sampai di bawah 12,5 cm).`, perhatian: 'Perlu perhatian. Pantau makan anak dan ukur ulang. Tetap baca hasil berat dan tinggi badan.' };
+      return { label: 'LILA normal', level: 'ok', arti: `Lingkar lengan ${angka} cm ada di pita hijau (12,5 cm atau lebih).`, perhatian: 'Lingkar lengan normal. Berat badan dan tinggi badan tetap dinilai sendiri.' };
     },
     /** hitung semua indikator untuk satu pemeriksaan */
     hitung(balita, p) {
       const m = W.umurBulan(balita.tanggal_lahir, p.tanggal);
-      const zbb = G.z(balita.jenis_kelamin, 'bb', m, p.berat_kg);
-      const ztb = G.z(balita.jenis_kelamin, 'tb', m, p.tinggi_cm);
-      return { umur: m, zbb, ztb, sbb: G.status('bb', zbb), stb: G.status('tb', ztb) };
+      const isi = (v) => v !== null && v !== undefined && v !== '' && Number.isFinite(+v);
+      const zbb = isi(p.berat_kg) ? G.z(balita.jenis_kelamin, 'bb', m, +p.berat_kg) : null;
+      const ztb = isi(p.tinggi_cm) ? G.z(balita.jenis_kelamin, 'tb', m, +p.tinggi_cm) : null;
+      const zlk = isi(p.lingkar_kepala_cm) ? G.z(balita.jenis_kelamin, 'lk', m, +p.lingkar_kepala_cm) : null;
+      return {
+        umur: m, zbb, ztb, zlk,
+        sbb: G.status('bb', zbb), stb: G.status('tb', ztb), slk: G.status('lk', zlk),
+        slila: G.lila(m, p.lingkar_lengan_cm),
+      };
+    },
+    /** kartu arti hasil, supaya orang tua tahu stunting / normal dan perlu perhatian atau tidak */
+    kotak(h, umurLabel) {
+      const rows = [];
+      if (h.zbb !== null) rows.push(['Berat badan menurut umur', h.sbb, h.zbb]);
+      if (h.ztb !== null) rows.push(['Tinggi badan menurut umur', h.stb, h.ztb]);
+      if (h.zlk !== null) rows.push(['Lingkar kepala menurut umur', h.slk, h.zlk]);
+      if (h.slila) rows.push(['Lingkar lengan atas (LILA)', h.slila, null]);
+      if (!rows.length) return W.html``;
+      return W.html`<div class="hasil-ukur">
+        ${umurLabel ? W.html`<div class="small text-muted mb-2">Umur saat diukur: ${umurLabel}</div>` : ''}
+        ${rows.map(([judul, s, z]) => W.html`<div class="hasil-item lv-${s.level}">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+            <span class="fw-semibold">${judul}${z !== null ? W.html` <span class="text-muted fw-normal">(z ${G.zText(z)})</span>` : ''}</span>
+            ${G.badge(s)}
+          </div>
+          <div>${s.arti}</div>
+          ${s.perhatian ? W.html`<div class="hasil-perhatian">${s.perhatian}</div>` : ''}
+        </div>`)}
+        <div class="small text-muted mt-2">Bukan diagnosis. Tindak lanjut diputuskan tenaga kesehatan.</div>
+      </div>`;
     },
     /** apakah ada indikator yang perlu ditinjau tenaga kesehatan */
     perluTinjau(h) {
-      return [h.sbb, h.stb].some((s) => s.level === 'danger' || s.level === 'warn' || s.level === 'info');
+      return [h.sbb, h.stb, h.slk, h.slila].some((s) => s && (s.level === 'danger' || s.level === 'warn' || s.level === 'info'));
     },
     badge(s) {
       return W.html`<span class="badge lv-${s.level}">${s.label}</span>`;
